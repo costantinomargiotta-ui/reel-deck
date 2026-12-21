@@ -4,14 +4,33 @@ import AppKit
 @main
 struct ReelDeckApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @StateObject private var deck = DeckController()
 
     var body: some Scene {
-        WindowGroup("Reel Deck") {
-            Color(white: 0.12)
-                .frame(width: 900, height: 1000)
+        Window("Reel Deck", id: "deck") {
+            DeckView(deck: deck)
+                .preferredColorScheme(.dark)
         }
         .windowResizability(.contentSize)
         .windowStyle(.hiddenTitleBar)
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("Carica…") { deck.showSourcePicker = true }
+                    .keyboardShortcut("o")
+            }
+            CommandMenu("Deck") {
+                Button("Play / Pausa") { deck.command(.play) }
+                    .keyboardShortcut(.space, modifiers: [])
+                Button("Stop") { deck.command(.stop) }
+                    .keyboardShortcut(".", modifiers: .command)
+                Button("Brano successivo") { deck.command(.skip) }
+                    .keyboardShortcut(.rightArrow, modifiers: .command)
+                Divider()
+                Button("Bobine") { deck.mode = .reel }.keyboardShortcut("1")
+                Button("Cassetta") { deck.mode = .cassette }.keyboardShortcut("2")
+                Button("Giradischi") { deck.mode = .vinyl }.keyboardShortcut("3")
+            }
+        }
     }
 }
 
