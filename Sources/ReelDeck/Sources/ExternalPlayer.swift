@@ -47,3 +47,11 @@ enum ExternalPlayers {
         }
     }
 }
+
+extension ScriptedPlayer {
+    /// Volume dell'app, 0…1 (Spotify e Musica accettano 0…100).
+    func setVolume(_ fraction: Double) throws {
+        let percent = Int((max(0, min(1, fraction)) * 100).rounded())
+        try setSoundVolume(percent)
+    }
+}

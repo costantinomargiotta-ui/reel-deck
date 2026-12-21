@@ -49,6 +49,10 @@ final class ScriptedPlayer: ExternalPlayer {
         try command("set player position to (player position + (\(delta)))")
     }
 
+    func setSoundVolume(_ percent: Int) throws {
+        try command("set sound volume to \(percent)")
+    }
+
     private func command(_ verb: String) throws {
         try requireRunning()
         _ = try run("tell application id \"\(bundleID)\" to \(verb)")
