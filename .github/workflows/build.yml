@@ -1,0 +1,26 @@
+name: Compila Reel Deck
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versione di Swift
+        run: swift --version
+      - name: Compila
+        run: swift build 2>&1 | tee build.log
+      - name: Prove
+        run: swift test
+      - name: Assembla l'app
+        run: ./build.sh
+      - name: Comprimi
+        run: cd build && ditto -c -k --keepParent "Reel Deck.app" "Reel-Deck.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Reel-Deck
+          path: build/Reel-Deck.zip

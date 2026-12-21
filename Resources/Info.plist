@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>Reel Deck</string>
+	<key>CFBundleDisplayName</key>
+	<string>Reel Deck</string>
+	<key>CFBundleIdentifier</key>
+	<string>app.reeldeck.ReelDeck</string>
+	<key>CFBundleExecutable</key>
+	<string>ReelDeck</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.music</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Reel Deck comanda Spotify e Musica (avvio, pausa, brano successivo) e ne legge titolo e artista.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Reel Deck ascolta l'audio di Spotify, Musica o Amazon Music solo per muovere gli aghi dei VU. Non registra nulla.</string>
+</dict>
+</plist>
