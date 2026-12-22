@@ -8,6 +8,10 @@ on:
 jobs:
   macos:
     runs-on: macos-15
+    defaults:
+      run:
+        # Con "bash" esplicito GitHub attiva pipefail: un errore prima di "| tee" ferma il flusso.
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - name: Versione di Swift
