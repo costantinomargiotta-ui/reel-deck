@@ -120,8 +120,8 @@ private struct Cassette: View {
         let radii = DeckController.cassetteTape.radii(progress: deck.progress)
         GeometryReader { geo in
             let w = geo.size.width
-            let leftHub = CGPoint(x: w * 0.3, y: 126)
-            let rightHub = CGPoint(x: w * 0.7, y: 126)
+            let leftHub = CGPoint(x: w * 0.3, y: 132)
+            let rightHub = CGPoint(x: w * 0.7, y: 132)
             ZStack {
                 // Guscio
                 RoundedRectangle(cornerRadius: 10)
@@ -141,13 +141,17 @@ private struct Cassette: View {
                 Capsule()
                     .fill(Color(white: 0.1))
                     .frame(width: w * 0.62, height: 76)
-                    .position(x: w / 2, y: 126)
-                TapePack(radius: radii.supply * packMax).position(leftHub)
-                TapePack(radius: radii.takeUp * packMax).position(rightHub)
+                    .position(x: w / 2, y: 132)
+                // Il nastro si vede solo attraverso la finestra, senza coprire l'etichetta.
+                ZStack {
+                    TapePack(radius: radii.supply * packMax).position(leftHub)
+                    TapePack(radius: radii.takeUp * packMax).position(rightHub)
+                }
+                .mask(Capsule().frame(width: w * 0.62, height: 76).position(x: w / 2, y: 132))
                 Capsule()
                     .fill(LinearGradient(colors: [.white.opacity(0.12), .clear], startPoint: .top, endPoint: .bottom))
                     .frame(width: w * 0.62, height: 76)
-                    .position(x: w / 2, y: 126)
+                    .position(x: w / 2, y: 132)
                     .allowsHitTesting(false)
                 CassetteHub().frame(width: hubRadius * 2, height: hubRadius * 2)
                     .rotationEffect(.degrees(deck.supplyAngle)).position(leftHub)
@@ -198,7 +202,7 @@ private struct CassetteLabel: View {
                 .background(LinearGradient(colors: [Color(white: 0.22), Color(white: 0.12)], startPoint: .top, endPoint: .bottom))
 
                 HStack(alignment: .bottom, spacing: 10) {
-                    Text("A").font(.system(size: 30, weight: .heavy)).foregroundStyle(Color(white: 0.55))
+                    Text("A").font(.system(size: 20, weight: .heavy)).foregroundStyle(Color(white: 0.55))
                     Text(title.isEmpty ? " " : title)
                         .font(.custom("Marker Felt", size: 19))
                         .foregroundStyle(Color(red: 0.2, green: 0.2, blue: 0.5))
@@ -207,7 +211,7 @@ private struct CassetteLabel: View {
                     Spacer()
                 }
                 .padding(.horizontal, 18)
-                .padding(.top, 6)
+                .padding(.top, 1)
                 Rectangle().fill(Color(white: 0.4)).frame(height: 0.6).padding(.horizontal, 60)
                 Spacer()
                 Text(biasText).font(.system(size: 8, weight: .bold)).tracking(3).foregroundStyle(Color(white: 0.35))

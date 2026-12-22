@@ -37,7 +37,7 @@ struct ControlPanel: View {
                     .position(x: 452, y: 278)
 
                 VolumeKnob(value: $deck.volume)
-                    .position(x: 790, y: 268)
+                    .position(x: 790, y: 278)
 
                 Text(modelLine)
                     .engraved(8.5, tracking: 3)

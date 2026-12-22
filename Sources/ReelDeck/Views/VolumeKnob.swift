@@ -8,12 +8,12 @@ struct VolumeKnob: View {
     private static let range = 270.0
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: -14) {
             ZStack {
                 scale
                 knob
                     .rotationEffect(.degrees(-Self.range / 2 + value / 10 * Self.range))
-                    .frame(width: 104, height: 104)
+                    .frame(width: 96, height: 96)
             }
             .frame(width: 170, height: 150)
             .contentShape(Circle())
@@ -40,14 +40,14 @@ struct VolumeKnob: View {
         for i in 0...50 {
             let major = i % 5 == 0
             let a = (-range / 2 + Double(i) / 50 * range) * .pi / 180
-            let r1: CGFloat = 60, r2: CGFloat = major ? 70 : 65
+            let r1: CGFloat = 54, r2: CGFloat = major ? 63 : 58
             var p = Path()
             p.move(to: c.offset(radius: r1, angleFromTop: a))
             p.addLine(to: c.offset(radius: r2, angleFromTop: a))
             context.stroke(p, with: ink, lineWidth: major ? 1.6 : 0.8)
             if i % 5 == 0 {
                 let label = Text("\(i / 5)").font(.system(size: 9, weight: .semibold)).foregroundColor(Color(white: 0.25))
-                context.draw(label, at: c.offset(radius: 80, angleFromTop: a))
+                context.draw(label, at: c.offset(radius: 72, angleFromTop: a))
             }
         }
     }
@@ -60,7 +60,7 @@ struct VolumeKnob: View {
                 Rectangle()
                     .fill(Color(white: i % 2 == 0 ? 0.35 : 0.05))
                     .frame(width: 2, height: 9)
-                    .offset(y: -47)
+                    .offset(y: -43)
                     .rotationEffect(.degrees(Double(i) * 5))
             }
             // Cappello d'alluminio
@@ -77,7 +77,7 @@ struct VolumeKnob: View {
             Capsule()
                 .fill(Color(red: 0.85, green: 0.1, blue: 0.08))
                 .frame(width: 3.5, height: 16)
-                .offset(y: -42)
+                .offset(y: -38)
         }
     }
 }
