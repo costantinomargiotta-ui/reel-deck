@@ -52,6 +52,11 @@ jobs:
           done
           log show --last 2m --predicate 'process == "ReelDeck"' --style compact | grep -iE 'Reel Deck:|exception|fault' | tail -20 || true
           cp ~/Library/Logs/DiagnosticReports/ReelDeck* shots/ 2>/dev/null || true
+          osascript -e 'tell application "Finder" to get bounds of window of desktop' || true
+          for f in shots/*.png; do
+            sips -Z 1300 -s format jpeg -s formatOptions 45 "$f" --out /tmp/s.jpg >/dev/null
+            echo "IMG $(basename $f .png)"; base64 -b 3000 -i /tmp/s.jpg | sed 's/^/B64 /'
+          done
           test ! -e crash
       - uses: actions/upload-artifact@v4
         if: always()
