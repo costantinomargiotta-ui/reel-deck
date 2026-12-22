@@ -69,6 +69,8 @@ final class DeckController: ObservableObject {
     private var external: ExternalPlayer?
     private var tapMeter: AnyObject?
     private var lastTapAttempt = Date.distantPast
+    /// Fino a quando un errore di comando resta sul display anche se l'app esterna risponde.
+    private var messageHeldUntil = Date.distantPast
 
     private var timer: Timer?
     private var lastTick = Date()
@@ -104,6 +106,7 @@ final class DeckController: ObservableObject {
 
         audio.onLevels = { [weak self] l, r in self?.receiveLevels(l, r) }
         audio.onFinished = { [weak self] in self?.trackFinished() }
+        audio.onFailed = { [weak self] error in self?.playbackFailed(error) }
         settingChanged()
         volumeChanged()
         restoreLastSource()
@@ -147,6 +150,7 @@ final class DeckController: ObservableObject {
         isLoaded = true
         nowPlaying.deactivate()
         lastExternalVolume = -1
+        messageHeldUntil = .distantPast
         title = kind.label
         artist = ""
         trackIndex = 0
@@ -223,28 +227,59 @@ final class DeckController: ObservableObject {
         }
         playlist = files
         trackCount = files.count
+        guard loadFirstPlayable(from: 0) else {
+            // Nessun file leggibile: loadTrack ha già scritto il motivo sul display.
+            playlist = []
+            trackCount = 0
+            isLoaded = false
+            return
+        }
         isLoaded = true
         activateNowPlaying()
         if playSound { mech(.load) }
-        loadTrack(0)
     }
 
-    private func loadTrack(_ index: Int) {
-        guard playlist.indices.contains(index) else { return }
-        trackIndex = index
+    /// Carica il primo brano leggibile da `index` in poi, saltando i file rovinati.
+    private func loadFirstPlayable(from index: Int) -> Bool {
+        playlist.indices.dropFirst(index).contains { loadTrack($0) }
+    }
+
+    /// Falso se il file non si può leggere.
+    @discardableResult
+    private func loadTrack(_ index: Int) -> Bool {
+        guard playlist.indices.contains(index) else { return false }
         let url = playlist[index]
         do {
             duration = try audio.load(url)
+            trackIndex = index
             position = 0
             title = PlaylistFilter.title(for: url)
             artist = url.deletingLastPathComponent().lastPathComponent
             message = nil
+            return true
         } catch {
             show(.unsupported)
+            return false
         }
     }
 
     // MARK: Trasporto
+
+    private func startPlayback() {
+        do {
+            try audio.play()
+        } catch {
+            playbackFailed(error as? SourceError ?? .unsupported)
+        }
+    }
+
+    /// Il brano locale non può suonare: il deck si ferma e lo dice sul display.
+    private func playbackFailed(_ error: SourceError) {
+        machine.handle(.stop)
+        transport = machine.state
+        show(error)
+        updateNowPlaying()
+    }
 
     func command(_ c: TransportCommand) {
         if c != .release { mech(.button) }
@@ -263,7 +298,12 @@ final class DeckController: ObservableObject {
         switch c {
         case .play:
             machine.handle(.play)
-            if machine.state == .playing { audio.play() } else { audio.pause() }
+            if machine.state == .playing {
+                message = nil
+                startPlayback()
+            } else {
+                audio.pause()
+            }
         case .stop:
             machine.handle(.stop)
             audio.pause()
@@ -279,7 +319,7 @@ final class DeckController: ObservableObject {
             machine.handle(.release)
             audio.seek(to: searchPosition)
             position = searchPosition
-            if resumeAfterSearch, machine.state == .playing { audio.play() }
+            if resumeAfterSearch, machine.state == .playing { startPlayback() }
         case .skip:
             nextTrack()
         }
@@ -307,11 +347,10 @@ final class DeckController: ObservableObject {
             }
             transport = machine.state
             message = nil
+            messageHeldUntil = .distantPast
             lastRefresh = .distantPast
-        } catch let error as SourceError {
-            show(error)
         } catch {
-            show(.unsupported)
+            showCommandError(error)
         }
     }
 
@@ -319,12 +358,11 @@ final class DeckController: ObservableObject {
         guard !playlist.isEmpty else { return }
         let wasPlaying = machine.state == .playing
         audio.stop()
-        if trackIndex + 1 < playlist.count {
-            loadTrack(trackIndex + 1)
-            if wasPlaying { audio.play() }
+        if loadFirstPlayable(from: trackIndex + 1) {
+            if wasPlaying { startPlayback() }
         } else {
-            loadTrack(0)
             machine.handle(.stop)
+            _ = loadFirstPlayable(from: 0)
         }
         transport = machine.state
         updateNowPlaying()
@@ -338,20 +376,20 @@ final class DeckController: ObservableObject {
             position = 0
         } else {
             audio.stop()
-            loadTrack(trackIndex - 1)
-            if wasPlaying { audio.play() }
+            // Il precedente leggibile, oppure di nuovo il brano attuale.
+            if !(0..<trackIndex).reversed().contains(where: { loadTrack($0) }) { loadTrack(trackIndex) }
+            if wasPlaying { startPlayback() }
         }
         updateNowPlaying()
     }
 
     private func trackFinished() {
-        if trackIndex + 1 < playlist.count {
-            loadTrack(trackIndex + 1)
-            audio.play()
+        if loadFirstPlayable(from: trackIndex + 1) {
+            startPlayback()
         } else {
             machine.handle(.stop)
             transport = machine.state
-            loadTrack(0)
+            _ = loadFirstPlayable(from: 0)
         }
         updateNowPlaying()
     }
@@ -390,8 +428,10 @@ final class DeckController: ObservableObject {
                     transport = .stopped
                 }
             }
-            message = nil
+            if Date() >= messageHeldUntil { message = nil }
         } catch let error as SourceError {
+            // Alla riapertura l'app ha un nuovo processo audio: la misura va rifatta da capo.
+            if case .appNotRunning = error { stopTapMeter() }
             show(error)
         } catch {
             show(.unsupported)
@@ -462,6 +502,12 @@ final class DeckController: ObservableObject {
         message = SourceMessage.text(for: error)
     }
 
+    /// Un errore di comando resta leggibile per qualche secondo: la rilettura dello stato non lo cancella.
+    private func showCommandError(_ error: Error) {
+        show(error as? SourceError ?? .unsupported)
+        messageHeldUntil = Date().addingTimeInterval(4)
+    }
+
     private func save() {
         defaults.set(mode.rawValue, forKey: "mode")
         defaults.set(volume, forKey: "volume")
@@ -525,9 +571,9 @@ final class DeckController: ObservableObject {
                 lastSearchStep = now
                 do {
                     try external?.seek(by: transport == .rewinding ? -10 : 10)
-                } catch let error as SourceError {
-                    show(error)
-                } catch {}
+                } catch {
+                    showCommandError(error)
+                }
             }
             if now.timeIntervalSince(lastRefresh) > 0.5 {
                 lastRefresh = now

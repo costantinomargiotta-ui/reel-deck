@@ -16,5 +16,6 @@ final class PlaylistAndMessageTests: XCTestCase {
         XCTAssertEqual(SourceMessage.text(for: .permissionDenied), "PERMESSO NEGATO")
         XCTAssertEqual(SourceMessage.text(for: .emptyFolder), "NESSUN BRANO")
         XCTAssertEqual(SourceMessage.text(for: .unsupported), "FORMATO NON SUPPORTATO")
+        XCTAssertEqual(SourceMessage.text(for: .noAudioOutput), "NESSUNA USCITA AUDIO")
     }
 }

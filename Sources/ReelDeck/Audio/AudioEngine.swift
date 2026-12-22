@@ -9,6 +9,8 @@ import DeckCore
 final class AudioEngine {
     var onLevels: ((Float, Float) -> Void)?
     var onFinished: (() -> Void)?
+    /// La riproduzione si è interrotta da sola, per esempio perché l'uscita audio è sparita.
+    var onFailed: ((SourceError) -> Void)?
 
     private let engine = AVAudioEngine()
     private let player = AVAudioPlayerNode()
@@ -23,6 +25,8 @@ final class AudioEngine {
     private var file: AVAudioFile?
     private var startFrame: AVAudioFramePosition = 0
     private var pausedPosition: Double = 0
+    /// Ultima posizione letta durante la riproduzione: serve quando il motore si ferma da solo.
+    private var lastKnownPosition: Double = 0
     private var scheduleToken = 0
     private(set) var isPlaying = false
 
@@ -85,7 +89,9 @@ final class AudioEngine {
     /// Carica un file e restituisce la durata in secondi.
     func load(_ url: URL) throws -> Double {
         stopPlayer()
+        file = nil
         let newFile = try AVAudioFile(forReading: url)
+        guard newFile.length > 0 else { throw SourceError.unsupported }
         file = newFile
         startFrame = 0
         pausedPosition = 0
@@ -102,16 +108,21 @@ final class AudioEngine {
     /// Posizione attuale in secondi.
     var position: Double {
         guard let file else { return 0 }
-        guard isPlaying,
-              let nodeTime = player.lastRenderTime,
-              let playerTime = player.playerTime(forNodeTime: nodeTime) else { return pausedPosition }
+        guard isPlaying else { return pausedPosition }
+        guard let nodeTime = player.lastRenderTime,
+              let playerTime = player.playerTime(forNodeTime: nodeTime) else { return lastKnownPosition }
         let frame = startFrame + playerTime.sampleTime
-        return min(duration, max(0, Double(frame) / file.processingFormat.sampleRate))
+        lastKnownPosition = min(duration, max(0, Double(frame) / file.processingFormat.sampleRate))
+        return lastKnownPosition
     }
 
-    func play() {
-        guard file != nil, !isPlaying else { return }
-        startEngineIfNeeded()
+    func play() throws {
+        guard !isPlaying else { return }
+        guard file != nil else { throw SourceError.unsupported }
+        // AVAudioPlayerNode.play() a motore fermo fa chiudere l'app.
+        guard startEngineIfNeeded() else { throw SourceError.noAudioOutput }
+        if pausedPosition >= duration { pausedPosition = 0 }
+        lastKnownPosition = pausedPosition
         schedule(from: pausedPosition)
         player.play()
         isPlaying = true
@@ -135,9 +146,18 @@ final class AudioEngine {
         if isPlaying {
             stopPlayer()
             pausedPosition = target
-            play()
+            resume()
         } else {
             pausedPosition = target
+        }
+    }
+
+    /// Riprende dopo un'interruzione interna; se non riesce avvisa il deck.
+    private func resume() {
+        do {
+            try play()
+        } catch {
+            onFailed?(error as? SourceError ?? .unsupported)
         }
     }
 
@@ -210,30 +230,35 @@ final class AudioEngine {
 
     func playMech(_ sound: MechSound) {
         guard let buffer = mechBuffers[sound] else { return }
-        startEngineIfNeeded()
+        guard startEngineIfNeeded() else { return }
         mechPlayer.scheduleBuffer(buffer, at: nil, options: .interrupts)
         if !mechPlayer.isPlaying { mechPlayer.play() }
     }
 
     // MARK: Motore
 
-    private func startEngineIfNeeded() {
-        guard !engine.isRunning else { return }
+    /// Falso se non c'è un'uscita audio o il motore non parte.
+    @discardableResult
+    private func startEngineIfNeeded() -> Bool {
+        guard !engine.isRunning else { return true }
+        let output = engine.outputNode.outputFormat(forBus: 0)
+        guard output.sampleRate > 0, output.channelCount > 0 else { return false }
         engine.prepare()
         do {
             try engine.start()
+            return true
         } catch {
             NSLog("Reel Deck: impossibile avviare l'audio: \(error.localizedDescription)")
+            return false
         }
     }
 
     private func restartAfterDeviceChange() {
         let wasPlaying = isPlaying
-        let at = position
+        let at = wasPlaying ? lastKnownPosition : pausedPosition
         stopPlayer()
         pausedPosition = at
-        startEngineIfNeeded()
-        if wasPlaying { play() }
+        if wasPlaying { resume() } else { startEngineIfNeeded() }
     }
 
     private func reportLevels(_ l: Float, _ r: Float) {

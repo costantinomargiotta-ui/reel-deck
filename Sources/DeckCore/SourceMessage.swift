@@ -3,6 +3,7 @@ public enum SourceError: Error, Equatable, Sendable {
     case permissionDenied
     case emptyFolder
     case unsupported
+    case noAudioOutput
 }
 
 /// Testi mostrati sul display al posto del titolo quando qualcosa non va.
@@ -16,6 +17,7 @@ public enum SourceMessage {
         case .permissionDenied: "PERMESSO NEGATO"
         case .emptyFolder: "NESSUN BRANO"
         case .unsupported: "FORMATO NON SUPPORTATO"
+        case .noAudioOutput: "NESSUNA USCITA AUDIO"
         }
     }
 }
