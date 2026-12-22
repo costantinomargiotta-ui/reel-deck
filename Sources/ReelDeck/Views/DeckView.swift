@@ -1,9 +1,18 @@
+import AppKit
 import DeckCore
 import SwiftUI
 
 /// La finestra intera: faccia superiore secondo la modalità, plancia sotto.
 struct DeckView: View {
     @ObservedObject var deck: DeckController
+
+    /// Calcolata una volta all'avvio: la finestra resta a misura fissa.
+    @MainActor private static let scale: CGFloat = {
+        guard let available = NSScreen.main?.visibleFrame.size else { return 1 }
+        let titleBar = 32.0
+        return WindowFit.scale(width: 900, height: 1000,
+                               availableWidth: available.width, availableHeight: available.height - titleBar)
+    }()
 
     var body: some View {
         VStack(spacing: 12) {
@@ -25,6 +34,8 @@ struct DeckView: View {
         .padding(10)
         .frame(width: 900, height: 1000)
         .background(Color(white: 0.11))
+        .scaleEffect(Self.scale)
+        .frame(width: 900 * Self.scale, height: 1000 * Self.scale)
         .sheet(isPresented: $deck.showSourcePicker) {
             SourcePicker(deck: deck)
         }
