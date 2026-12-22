@@ -16,7 +16,6 @@ struct ReelDeckView: View {
 
         ZStack {
             DeckHeader(model: "RD-1  STUDIO MASTER").position(x: 440, y: 44)
-            ModeSelector(deck: deck).position(x: 750, y: 46)
 
             if deck.isLoaded {
                 TapePath(left: leftReel, right: rightReel, leftPack: supply * reelRadius, rightPack: takeUp * reelRadius)
@@ -28,11 +27,16 @@ struct ReelDeckView: View {
                 .rotationEffect(.degrees(deck.supplyAngle))
                 .shadow(color: .black.opacity(0.45), radius: 10, x: 4, y: 8)
                 .position(leftReel)
+                .allowsHitTesting(false)
             Reel(packRadius: rounded(takeUp))
                 .frame(width: reelRadius * 2, height: reelRadius * 2)
                 .rotationEffect(.degrees(deck.takeUpAngle + 40))
                 .shadow(color: .black.opacity(0.45), radius: 10, x: 4, y: 8)
                 .position(rightReel)
+                .allowsHitTesting(false)
+
+            // Per ultimo: la bobina destra arriva fin sotto il cursore.
+            ModeSelector(deck: deck).position(x: 750, y: 46)
         }
     }
 
@@ -108,13 +112,13 @@ struct Reel: View, Equatable {
 
         // Scritte lungo le razze
         for i in 0..<3 {
-            let angle = Angle.degrees(Double(i) * 120 + 30 - 90)
+            let angle = Angle.degrees(Double(i) * 120 - 30)
             var t = context
             t.translateBy(x: c.x, y: c.y)
             t.rotate(by: angle)
-            let label = Text("REEL DECK  ·  ¼ INCH  ·  10½")
-                .font(.system(size: 9.5, weight: .bold))
-                .tracking(2)
+            let label = Text("REEL DECK · ¼ INCH")
+                .font(.system(size: 7.5, weight: .bold))
+                .tracking(1)
                 .foregroundColor(Color(white: 0.25))
             t.draw(label, at: CGPoint(x: R * 0.6, y: 0))
         }
