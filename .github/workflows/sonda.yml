@@ -1,0 +1,35 @@
+name: Sonda
+on: { push: { branches: [claude/inspiring-carson-ahhcz9] } }
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 15
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assembla
+        run: ./build.sh 2>&1 | tail -3
+      - name: Sonda
+        run: |
+          python3 -c "
+          import math,struct,wave
+          w=wave.open('/tmp/Prova.wav','wb'); w.setparams((2,2,44100,0,'NONE',''))
+          w.writeframes(b''.join(struct.pack('<hh',*[int(4000*math.sin(2*math.pi*440*i/44100))]*2) for i in range(44100*120))); w.close()"
+          swiftc verifica/stato.swift -o /tmp/stato
+          for db in "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "/Library/Application Support/com.apple.TCC/TCC.db"; do
+            sudo sqlite3 "$db" "insert or replace into access(service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier_type,indirect_object_identifier,flags) values('kTCCServiceAppleEvents','app.reeldeck.ReelDeck',0,2,3,1,0,'com.apple.Music',0),('kTCCServiceAudioCapture','app.reeldeck.ReelDeck',0,2,3,1,0,'UNUSED',0);" || echo "TCC no: $db"
+          done
+          killall tccd || true
+          open -a Music; sleep 12
+          osascript -e 'with timeout of 40 seconds' -e 'tell application "Music" to play (POSIX file "/tmp/Prova.wav")' -e 'end timeout' || true
+          sleep 3
+          perl -e 'alarm 60; exec @ARGV' /tmp/stato || true
+          D=app.reeldeck.ReelDeck; defaults write $D source music; defaults write $D mode reel
+          open "build/Reel Deck.app"; sleep 9
+          mkdir -p shots; screencapture -x shots/musica.png
+          sleep 8; screencapture -x shots/musica-dopo.png
+          pkill -x ReelDeck || true
+          for f in shots/*.png; do
+            sips -Z 1300 -s format jpeg -s formatOptions 45 "$f" --out /tmp/s.jpg >/dev/null
+            echo "IMG $(basename $f .png)"; base64 -b 3000 -i /tmp/s.jpg | sed 's/^/B64 /'
+          done
