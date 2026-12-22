@@ -15,6 +15,23 @@ enum Palette {
     static let ledOff = Color(red: 0.32, green: 0.26, blue: 0.2)
 }
 
+// MARK: Geometria
+
+extension CGPoint {
+    /// Punto a distanza `radius`, con l'angolo in radianti in senso orario da destra.
+    /// I tipi espliciti evitano al compilatore di dover scegliere tra Double e CGFloat dentro le viste.
+    func offset(radius: CGFloat, angle: Double) -> CGPoint {
+        let dx: CGFloat = radius * CGFloat(cos(angle))
+        let dy: CGFloat = radius * CGFloat(sin(angle))
+        return CGPoint(x: x + dx, y: y + dy)
+    }
+
+    /// Come sopra, ma con l'angolo misurato dall'alto, come su un quadrante.
+    func offset(radius: CGFloat, angleFromTop: Double) -> CGPoint {
+        offset(radius: radius, angle: angleFromTop - Double.pi / 2)
+    }
+}
+
 // MARK: Metallo spazzolato
 
 /// Lamiera di alluminio spazzolato: righe orizzontali sottili su un fondo chiaro.

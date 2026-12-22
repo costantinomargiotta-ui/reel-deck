@@ -49,95 +49,99 @@ struct Reel: View, Equatable {
 
     var body: some View {
         Canvas { context, size in
-            let R = min(size.width, size.height) / 2
-            let c = CGPoint(x: size.width / 2, y: size.height / 2)
-            func circle(_ r: CGFloat) -> Path {
-                Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
-            }
+            draw(in: &context, size: size)
+        }
+    }
 
-            // Fondo visto attraverso le finestre e nastro avvolto
-            context.fill(circle(R * 0.97), with: .color(Color(white: 0.42)))
-            let pack = R * packRadius
-            context.fill(circle(pack), with: .radialGradient(
-                Gradient(colors: [Palette.tapeDark, Palette.tape, Color(red: 0.42, green: 0.28, blue: 0.18), Palette.tapeDark]),
-                center: c, startRadius: R * 0.28, endRadius: pack))
-            var rings = Path()
-            var r = R * 0.33
-            while r < pack {
-                rings.addPath(circle(r))
-                r += 3.2
-            }
-            context.stroke(rings, with: .color(.black.opacity(0.08)), lineWidth: 0.6)
+    private func draw(in context: inout GraphicsContext, size: CGSize) {
+        let R = min(size.width, size.height) / 2
+        let c = CGPoint(x: size.width / 2, y: size.height / 2)
+        func circle(_ r: CGFloat) -> Path {
+            Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
+        }
 
-            // Flangia con tre finestre
-            var flange = circle(R)
-            for i in 0..<3 {
-                flange.addPath(window(center: c, R: R, angle: Double(i) * 120 - 90))
-            }
-            context.fill(flange, with: .linearGradient(
-                Gradient(colors: [Color(white: 0.93), Color(white: 0.72), Color(white: 0.88), Color(white: 0.66)]),
-                startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: size.width, y: size.height)),
-                style: FillStyle(eoFill: true))
-            // Riflesso a ventaglio dell'alluminio tornito
-            var sheen = context
-            sheen.clip(to: flange, style: FillStyle(eoFill: true))
-            sheen.fill(circle(R), with: .conicGradient(
-                Gradient(colors: [.white.opacity(0.35), .clear, .white.opacity(0.25), .clear, .white.opacity(0.35)]),
-                center: c))
-            for i in 0..<3 {
-                context.stroke(window(center: c, R: R, angle: Double(i) * 120 - 90),
-                               with: .color(.black.opacity(0.35)), lineWidth: 1.2)
-            }
-            context.stroke(circle(R - 0.5), with: .color(.black.opacity(0.3)), lineWidth: 1)
-            context.stroke(circle(R - 6), with: .color(.white.opacity(0.5)), lineWidth: 0.8)
+        // Fondo visto attraverso le finestre e nastro avvolto
+        context.fill(circle(R * 0.97), with: .color(Color(white: 0.42)))
+        let pack = R * packRadius
+        context.fill(circle(pack), with: .radialGradient(
+            Gradient(colors: [Palette.tapeDark, Palette.tape, Color(red: 0.42, green: 0.28, blue: 0.18), Palette.tapeDark]),
+            center: c, startRadius: R * 0.28, endRadius: pack))
+        var rings = Path()
+        var r = R * 0.33
+        while r < pack {
+            rings.addPath(circle(r))
+            r += 3.2
+        }
+        context.stroke(rings, with: .color(.black.opacity(0.08)), lineWidth: 0.6)
 
-            // Tacche sul bordo
-            for i in 0..<72 {
-                let a = Double(i) * 5 * .pi / 180
-                var tick = Path()
-                let r1 = R - 9, r2 = R - (i % 6 == 0 ? 15 : 12)
-                tick.move(to: CGPoint(x: c.x + r1 * cos(a), y: c.y + r1 * sin(a)))
-                tick.addLine(to: CGPoint(x: c.x + r2 * cos(a), y: c.y + r2 * sin(a)))
-                context.stroke(tick, with: .color(.black.opacity(0.35)), lineWidth: 0.7)
-            }
+        // Flangia con tre finestre
+        var flange = circle(R)
+        for i in 0..<3 {
+            flange.addPath(window(center: c, R: R, angle: Double(i) * 120 - 90))
+        }
+        context.fill(flange, with: .linearGradient(
+            Gradient(colors: [Color(white: 0.93), Color(white: 0.72), Color(white: 0.88), Color(white: 0.66)]),
+            startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: size.width, y: size.height)),
+            style: FillStyle(eoFill: true))
+        // Riflesso a ventaglio dell'alluminio tornito
+        var sheen = context
+        sheen.clip(to: flange, style: FillStyle(eoFill: true))
+        sheen.fill(circle(R), with: .conicGradient(
+            Gradient(colors: [.white.opacity(0.35), .clear, .white.opacity(0.25), .clear, .white.opacity(0.35)]),
+            center: c))
+        for i in 0..<3 {
+            context.stroke(window(center: c, R: R, angle: Double(i) * 120 - 90),
+                           with: .color(.black.opacity(0.35)), lineWidth: 1.2)
+        }
+        context.stroke(circle(R - 0.5), with: .color(.black.opacity(0.3)), lineWidth: 1)
+        context.stroke(circle(R - 6), with: .color(.white.opacity(0.5)), lineWidth: 0.8)
 
-            // Scritte lungo le razze
-            for i in 0..<3 {
-                let angle = Angle.degrees(Double(i) * 120 + 30 - 90)
-                var t = context
-                t.translateBy(x: c.x, y: c.y)
-                t.rotate(by: angle)
-                let label = Text("REEL DECK  ·  ¼ INCH  ·  10½")
-                    .font(.system(size: 9.5, weight: .bold))
-                    .tracking(2)
-                    .foregroundColor(Color(white: 0.25))
-                t.draw(label, at: CGPoint(x: R * 0.6, y: 0))
-            }
+        // Tacche sul bordo
+        for i in 0..<72 {
+            let a = Double(i) * 5 * .pi / 180
+            var tick = Path()
+            let r1 = R - 9, r2 = R - (i % 6 == 0 ? 15 : 12)
+            tick.move(to: c.offset(radius: r1, angle: a))
+            tick.addLine(to: c.offset(radius: r2, angle: a))
+            context.stroke(tick, with: .color(.black.opacity(0.35)), lineWidth: 0.7)
+        }
 
-            // Mozzo
-            context.fill(circle(R * 0.22), with: .linearGradient(
-                Gradient(colors: [Color(white: 0.96), Color(white: 0.6)]),
-                startPoint: CGPoint(x: c.x - R * 0.2, y: c.y - R * 0.2), endPoint: CGPoint(x: c.x + R * 0.2, y: c.y + R * 0.2)))
-            context.stroke(circle(R * 0.22), with: .color(.black.opacity(0.3)), lineWidth: 1)
-            context.fill(circle(R * 0.15), with: .color(Color(white: 0.3)))
-            context.fill(circle(R * 0.13), with: .radialGradient(
-                Gradient(colors: [Color(white: 0.25), Color(white: 0.08)]), center: c, startRadius: 0, endRadius: R * 0.13))
-            // Perno a tre bracci
-            for i in 0..<3 {
-                let a = (Double(i) * 120 - 90) * .pi / 180
-                var arm = Path()
-                arm.move(to: c)
-                arm.addLine(to: CGPoint(x: c.x + R * 0.11 * cos(a), y: c.y + R * 0.11 * sin(a)))
-                context.stroke(arm, with: .color(Color(white: 0.92)), style: StrokeStyle(lineWidth: 7, lineCap: .round))
-            }
-            context.fill(circle(R * 0.035), with: .color(Color(white: 0.5)))
-            // Tre viti sul mozzo
-            for i in 0..<3 {
-                let a = (Double(i) * 120 - 30) * .pi / 180
-                let p = CGPoint(x: c.x + R * 0.19 * cos(a), y: c.y + R * 0.19 * sin(a))
-                context.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(Color(white: 0.45)))
-                context.stroke(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(.black.opacity(0.5)), lineWidth: 0.8)
-            }
+        // Scritte lungo le razze
+        for i in 0..<3 {
+            let angle = Angle.degrees(Double(i) * 120 + 30 - 90)
+            var t = context
+            t.translateBy(x: c.x, y: c.y)
+            t.rotate(by: angle)
+            let label = Text("REEL DECK  ·  ¼ INCH  ·  10½")
+                .font(.system(size: 9.5, weight: .bold))
+                .tracking(2)
+                .foregroundColor(Color(white: 0.25))
+            t.draw(label, at: CGPoint(x: R * 0.6, y: 0))
+        }
+
+        // Mozzo
+        context.fill(circle(R * 0.22), with: .linearGradient(
+            Gradient(colors: [Color(white: 0.96), Color(white: 0.6)]),
+            startPoint: CGPoint(x: c.x - R * 0.2, y: c.y - R * 0.2), endPoint: CGPoint(x: c.x + R * 0.2, y: c.y + R * 0.2)))
+        context.stroke(circle(R * 0.22), with: .color(.black.opacity(0.3)), lineWidth: 1)
+        context.fill(circle(R * 0.15), with: .color(Color(white: 0.3)))
+        context.fill(circle(R * 0.13), with: .radialGradient(
+            Gradient(colors: [Color(white: 0.25), Color(white: 0.08)]), center: c, startRadius: 0, endRadius: R * 0.13))
+        // Perno a tre bracci
+        for i in 0..<3 {
+            let a = (Double(i) * 120 - 90) * .pi / 180
+            var arm = Path()
+            arm.move(to: c)
+            arm.addLine(to: c.offset(radius: R * 0.11, angle: a))
+            context.stroke(arm, with: .color(Color(white: 0.92)), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+        }
+        context.fill(circle(R * 0.035), with: .color(Color(white: 0.5)))
+        // Tre viti sul mozzo
+        for i in 0..<3 {
+            let a = (Double(i) * 120 - 30) * .pi / 180
+            let p = c.offset(radius: R * 0.19, angle: a)
+            context.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(Color(white: 0.45)))
+            context.stroke(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(.black.opacity(0.5)), lineWidth: 0.8)
         }
     }
 
@@ -188,8 +192,8 @@ private struct TapePath: View {
         let base = atan2(dy, dx)
         let offset = acos(r / d)
         let a1 = base + offset, a2 = base - offset
-        let p1 = CGPoint(x: c.x + r * cos(a1), y: c.y + r * sin(a1))
-        let p2 = CGPoint(x: c.x + r * cos(a2), y: c.y + r * sin(a2))
+        let p1 = c.offset(radius: r, angle: a1)
+        let p2 = c.offset(radius: r, angle: a2)
         return (p1.x - p2.x) * outerSide > 0 ? p1 : p2
     }
 }

@@ -135,7 +135,7 @@ private struct PlatterRim: View {
                 let count = row == 0 ? 180 : 167
                 for i in 0..<count {
                     let a = Double(i) / Double(count) * 2 * .pi
-                    let p = CGPoint(x: c.x + radius * cos(a), y: c.y + radius * sin(a))
+                    let p = c.offset(radius: radius, angle: a)
                     context.fill(Path(CGRect(x: p.x - 1.6, y: p.y - 2.6, width: 3.2, height: 5.2)),
                                  with: .color(Color(white: 0.82)))
                 }

@@ -103,7 +103,7 @@ enum VUScale {
     static func point(_ d: Double, radius r: CGFloat, size: CGSize) -> CGPoint {
         let a = angle(forDeflection: d) * .pi / 180
         let p = pivot(in: size)
-        return CGPoint(x: p.x + r * sin(a), y: p.y - r * cos(a))
+        return p.offset(radius: r, angleFromTop: a)
     }
 
     static func draw(in context: inout GraphicsContext, size: CGSize) {

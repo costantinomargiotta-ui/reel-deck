@@ -5,14 +5,14 @@ struct VolumeKnob: View {
     @Binding var value: Double
     @State private var dragStart: Double?
 
-    private let range = 270.0
+    private static let range = 270.0
 
     var body: some View {
         VStack(spacing: 4) {
             ZStack {
                 scale
                 knob
-                    .rotationEffect(.degrees(-range / 2 + value / 10 * range))
+                    .rotationEffect(.degrees(-Self.range / 2 + value / 10 * Self.range))
                     .frame(width: 104, height: 104)
             }
             .frame(width: 170, height: 150)
@@ -30,20 +30,24 @@ struct VolumeKnob: View {
 
     private var scale: some View {
         Canvas { context, size in
-            let c = CGPoint(x: size.width / 2, y: size.height / 2 + 4)
-            let ink = GraphicsContext.Shading.color(Color(white: 0.2))
-            for i in 0...50 {
-                let major = i % 5 == 0
-                let a = (-range / 2 + Double(i) / 50 * range) * .pi / 180
-                let r1: CGFloat = 60, r2: CGFloat = major ? 70 : 65
-                var p = Path()
-                p.move(to: CGPoint(x: c.x + r1 * sin(a), y: c.y - r1 * cos(a)))
-                p.addLine(to: CGPoint(x: c.x + r2 * sin(a), y: c.y - r2 * cos(a)))
-                context.stroke(p, with: ink, lineWidth: major ? 1.6 : 0.8)
-                if i % 5 == 0 {
-                    let label = Text("\(i / 5)").font(.system(size: 9, weight: .semibold)).foregroundColor(Color(white: 0.25))
-                    context.draw(label, at: CGPoint(x: c.x + 80 * sin(a), y: c.y - 80 * cos(a)))
-                }
+            Self.drawScale(in: &context, size: size)
+        }
+    }
+
+    private static func drawScale(in context: inout GraphicsContext, size: CGSize) {
+        let c = CGPoint(x: size.width / 2, y: size.height / 2 + 4)
+        let ink = GraphicsContext.Shading.color(Color(white: 0.2))
+        for i in 0...50 {
+            let major = i % 5 == 0
+            let a = (-range / 2 + Double(i) / 50 * range) * .pi / 180
+            let r1: CGFloat = 60, r2: CGFloat = major ? 70 : 65
+            var p = Path()
+            p.move(to: c.offset(radius: r1, angleFromTop: a))
+            p.addLine(to: c.offset(radius: r2, angleFromTop: a))
+            context.stroke(p, with: ink, lineWidth: major ? 1.6 : 0.8)
+            if i % 5 == 0 {
+                let label = Text("\(i / 5)").font(.system(size: 9, weight: .semibold)).foregroundColor(Color(white: 0.25))
+                context.draw(label, at: c.offset(radius: 80, angleFromTop: a))
             }
         }
     }
