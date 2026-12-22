@@ -11,7 +11,8 @@ struct ReelDeckApp: App {
             DeckView(deck: deck)
                 .preferredColorScheme(.dark)
         }
-        .windowResizability(.contentSize)
+        .windowResizability(.contentMinSize)
+        .defaultSize(DeckView.windowSize)
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(replacing: .newItem) {

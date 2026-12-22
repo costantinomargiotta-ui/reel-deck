@@ -47,6 +47,7 @@ Spotify e Amazon Music non permettono ad altre app di suonare i loro brani: il s
 - **33 / 45**: velocità del giradischi; a 45 giri un brano a 33 suona più veloce e più acuto, come su un piatto vero.
 - **CRACKLE**: crepitio del vinile. **CUE**: alza e abbassa il braccio (pausa e ripresa).
 - **VOLUME**: trascina la manopola in su o in giù.
+- **Schermo pieno**: l'app si apre a schermo pieno. Con ⌃⌘F esci e rientri; in finestra puoi ridimensionarla liberamente.
 - Tastiera: spazio = play/pausa, ⌘→ = brano successivo, ⌘1 / ⌘2 / ⌘3 = bobine / cassetta / giradischi. I tasti multimediali funzionano con i brani locali.
 
 ### Permessi che macOS ti chiederà

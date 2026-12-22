@@ -69,6 +69,10 @@ final class DeckController: ObservableObject {
     private var external: ExternalPlayer?
     private var tapMeter: AnyObject?
     private var lastTapAttempt = Date.distantPast
+    /// Ultima volta che l'ascolto dell'app esterna ha dato un segnale non nullo.
+    private var lastTapSignal = Date.distantPast
+    /// Attesa prima di rifare un ascolto muto: cresce a ogni tentativo a vuoto.
+    private var tapRetryDelay: Double = 3
     /// Fino a quando un errore di comando resta sul display anche se l'app esterna risponde.
     private var messageHeldUntil = Date.distantPast
 
@@ -151,6 +155,7 @@ final class DeckController: ObservableObject {
         nowPlaying.deactivate()
         lastExternalVolume = -1
         messageHeldUntil = .distantPast
+        tapRetryDelay = 3
         title = kind.label
         artist = ""
         trackIndex = 0
@@ -445,13 +450,31 @@ final class DeckController: ObservableObject {
         let meter = ProcessTapMeter(bundleID: external.bundleID)
         do {
             try meter.start { [weak self] l, r in
-                Task { @MainActor in self?.receiveLevels(l, r) }
+                Task { @MainActor in self?.receiveTapLevels(l, r) }
             }
             tapMeter = meter
         } catch {
             // L'app non sta ancora suonando: si riprova più tardi dal ciclo.
             tapMeter = nil
         }
+    }
+
+    private func receiveTapLevels(_ l: Float, _ r: Float) {
+        guard tapMeter != nil else { return }
+        if max(l, r) > 0.000_01 {
+            lastTapSignal = Date()
+            tapRetryDelay = 3
+        }
+        receiveLevels(l, r)
+    }
+
+    /// Se l'app suona ma l'ascolto resta muto, lo rifà da capo: succede quando il permesso arriva
+    /// dopo l'avvio dell'ascolto, o quando l'app apre un nuovo processo audio alla partenza del brano.
+    private func restartSilentTapMeter(now: Date) {
+        guard tapMeter != nil, transport == .playing,
+              now.timeIntervalSince(max(lastTapSignal, lastTapAttempt)) > tapRetryDelay else { return }
+        tapRetryDelay = min(30, tapRetryDelay * 2)
+        startTapMeter()
     }
 
     private func stopTapMeter() {
@@ -582,6 +605,7 @@ final class DeckController: ObservableObject {
             if tapMeter == nil, now.timeIntervalSince(lastTapAttempt) > 2 {
                 startTapMeter()
             }
+            restartSilentTapMeter(now: now)
         }
 
         // Aghi dei VU

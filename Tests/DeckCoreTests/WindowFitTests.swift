@@ -18,6 +18,11 @@ final class WindowFitTests: XCTestCase {
         XCTAssertEqual(scale(450, 2000), 0.5, accuracy: 0.0001)
     }
 
+    func testFullScreenCanEnlarge() {
+        let s = WindowFit.scale(width: 900, height: 1000, availableWidth: 2560, availableHeight: 1440, maximum: .infinity)
+        XCTAssertEqual(s, 1.44, accuracy: 0.0001)
+    }
+
     func testUnknownScreenKeepsFullSize() {
         XCTAssertEqual(scale(0, 0), 1)
     }
