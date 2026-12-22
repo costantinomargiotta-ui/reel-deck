@@ -23,7 +23,10 @@ final class ScriptedPlayer: ExternalPlayer {
         tell application id "\(bundleID)"
             if player state is stopped then return "STOPPED"
             set t to current track
-            return (name of t as text) & linefeed & (artist of t as text) & linefeed & (duration of t as text) & linefeed & (player position as text) & linefeed & (player state as text)
+            -- Lo stato va confrontato qui: convertito in testo può diventare un codice, non "playing".
+            set s to "paused"
+            if player state is playing then set s to "playing"
+            return (name of t as text) & linefeed & (artist of t as text) & linefeed & (duration of t as text) & linefeed & (player position as text) & linefeed & s
         end tell
         """
         let result = try run(source)
